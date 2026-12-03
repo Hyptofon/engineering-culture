@@ -1,8 +1,8 @@
-"""HTTP-шар сервісу: чотири ендпойнти і нічого зайвого."""
+"""HTTP-шар сервісу для заявок і перевірки живості."""
 
 from fastapi import FastAPI, HTTPException
 
-from app import __version__
+from app import __version__, models
 from app.config import settings
 from app.models import Item, ItemCreate
 from app.storage import storage
@@ -39,6 +39,14 @@ def delete_item(item_id: int) -> None:
 @app.get("/items/{item_id}", response_model=Item)
 def get_item(item_id: int) -> Item:
     item = storage.get(item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Запис не знайдено")
+    return item
+
+
+@app.patch("/items/{item_id}", response_model=Item)
+def update_item(item_id: int, payload: models.ItemUpdate) -> Item:
+    item = storage.update(item_id, payload)
     if item is None:
         raise HTTPException(status_code=404, detail="Запис не знайдено")
     return item
