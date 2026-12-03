@@ -7,14 +7,16 @@
 """
 
 from datetime import UTC, datetime
+from threading import Lock
 
-from app.models import Item, ItemCreate
+from app.models import Item, ItemCreate, ItemUpdate
 
 
 class ItemStorage:
     def __init__(self) -> None:
         self._items: dict[int, Item] = {}
         self._next_id = 1
+        self._mutation_lock = Lock()
 
     def add(self, payload: ItemCreate) -> Item:
         item = Item(
@@ -31,6 +33,16 @@ class ItemStorage:
 
     def get(self, item_id: int) -> Item | None:
         return self._items.get(item_id)
+
+    def update(self, item_id: int, changes: ItemUpdate) -> Item | None:
+        with self._mutation_lock:
+            item = self._items.get(item_id)
+            if item is None:
+                return None
+
+            updated = item.model_copy(update=changes)
+            self._items[item_id] = updated
+            return updated
 
     def clear(self) -> None:
         self._items.clear()
