@@ -2,10 +2,9 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Annotated
+from typing import Annotated, TypedDict
 
 from pydantic import BaseModel, Field
-from typing_extensions import TypedDict
 
 
 class ItemStatus(str, Enum):
