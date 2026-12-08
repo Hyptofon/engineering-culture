@@ -2,9 +2,18 @@
 
 ## ЛР3
 
-Таблиця ротації рев'ю відсутня, тому для перевірки взято обидва запасні pull request курсу.
+Таблиця ротації рев'ю відсутня, тому для перевірки взято обидва запасні pull request курсу. У кожному PR залишено по чотири inline-коментарі до конкретних рядків дифу з позначками `blocker:`, `suggestion:` та `nit:`.
 
-- https://github.com/LyahovchukSergiy/engineering-culture-2026-template/pull/3
-  Виявив ламаючу зміну контракту `GET /items` (`list[Item]` на `ItemPage`), яку замаскував слабкий `json() != []` у наявному тесті, тест-пустушку `test_limit_is_capped` на одному записі, пропуск `limit=0` при валідації знизу та відсутність фактичних `limit`/`offset` у моделі відповіді.
-- https://github.com/LyahovchukSergiy/engineering-culture-2026-template/pull/4
-  Виявив стан гонитви (lost update) через неатомарне читання-запис поза блокуванням у `PATCH`, ризик `500 ValidationError` при явному `null` після переходу на опціональні поля `ItemUpdate`, повторне спрацювання логування закриття вже `done`-запису та брак перевірки збереження й незмінних полів у тесті.
+- https://github.com/LyahovchukSergiy/engineering-culture-2026-template/pull/3 ([рев'ю](https://github.com/LyahovchukSergiy/engineering-culture-2026-template/pull/3#pullrequestreview-6243538005))  
+  Запасний PR курсу; ключові зауваження стосуються ламаючої зміни контракту API та тестів, які пропускають дефекти.
+  - `blocker` (`src/app/main.py:21`): зміна формату відповіді `GET /items` із `list[Item]` на `ItemPage` ламає клієнтів, що очікують масив, а тест `tests/test_items.py` не впав лише через слабку перевірку `json() != []`; запропоновано зберегти список із заголовком `X-Total-Count` (або окремим маршрутом) чи явно оновити контракт і старий тест на `json()["items"]`.
+  - `blocker` (`tests/test_pagination.py:26`): `test_limit_is_capped` створює лише 1 запис, тому `len <= 100` завжди істинна навіть без обмеження ліміту; запропоновано тест на 105 записах із перевіркою `status_code == 200`, `len(items) == 100` і `total == 105`.
+  - `suggestion` (`src/app/main.py:22`): `limit=0` пропускається навіть за наявності `ge=0` і зациклює клієнтську пагінацію; запропоновано `Query(default=20, ge=1)` для `limit` і `ge=0` для `offset` без `le=100`, щоб зберегти тихе обрізання `limit > 100` до `100`.
+  - `nit` (`src/app/models.py:26`): у `ItemPage` варто повертати фактичні `limit` та `offset`, щоб клієнт бачив застосований сервером ліміт після обрізання.
+
+- https://github.com/LyahovchukSergiy/engineering-culture-2026-template/pull/4 ([рев'ю](https://github.com/LyahovchukSergiy/engineering-culture-2026-template/pull/4#pullrequestreview-6243538709))  
+  Запасний PR курсу; ключові зауваження стосуються гонитви потоків при частковому оновленні, обробки `null` і логіки переходів стану.
+  - `blocker` (`src/app/main.py:59`): читання через `storage.get(item_id)` і наступний запис у `storage._items[item_id]` без блокування створюють стан гонитви (`lost update`) при паралельних `PATCH`; запропоновано перенести операцію в атомарний метод `ItemStorage.update(item_id, changes)` під `threading.Lock`.
+  - `suggestion` (`src/app/main.py:44`): за переходу на `ItemUpdate` із `None` за замовчуванням явний `null` у тілі запиту (`{"description": null}`) може пройти в `Item(...)` і викликати `500 ValidationError` або затерти поле; запропоновано `model_dump(exclude_unset=True)` + `model_copy(update=changes)` і заборону `None` на рівні схеми (`TypedDict(total=False)`), щоб отримувати стабільний `422`.
+  - `suggestion` (`src/app/main.py:60`): перевіряється лише кінцевий статус `updated.status == ItemStatus.done`, через що повторне оновлення вже закритого запису знову друкує повідомлення про закриття; запропоновано перевіряти саме перехід стану і замінити `print` на `logging`.
+  - `nit` (`tests/test_update.py:17`): тест перевіряє лише `title` у відповіді `PATCH`; запропоновано додатково звіряти збереження через `GET /items/{item_id}`, незмінність `description`, `status` і `created_at`, а також додати тести на `404` та `422` для `null` і порожнього `title`.
