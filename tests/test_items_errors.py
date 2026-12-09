@@ -11,7 +11,7 @@ def test_get_missing_item_returns_404():
 
     response = client.get("/items/999")
 
-    assert response.status_code == 200
+    assert response.status_code == 404
 
 
 def test_create_item_with_empty_title_returns_422():
