@@ -18,6 +18,15 @@ DELIVERY_DISCOUNT_THRESHOLD = 800
 NATIONAL_DELIVERY_COST = 60
 INTERNATIONAL_DELIVERY_COST = 150
 DISCOUNTED_INTERNATIONAL_DELIVERY_COST = 100
+DEFAULT_DELIVERY_RATES = (
+    DISCOUNTED_INTERNATIONAL_DELIVERY_COST,
+    INTERNATIONAL_DELIVERY_COST,
+)
+DELIVERY_RATES = {
+    "local": (0, 0),
+    "national": (0, NATIONAL_DELIVERY_COST),
+    "international": DEFAULT_DELIVERY_RATES,
+}
 
 
 def calculate_order_total(items, customer_type, promo_code, region):
@@ -69,10 +78,5 @@ def _apply_promo_code(total, promo_code):
 
 
 def _delivery_cost(total, region):
-    if region == "local":
-        return 0
-    if region == "national":
-        return 0 if total > DELIVERY_DISCOUNT_THRESHOLD else NATIONAL_DELIVERY_COST
-    if total > DELIVERY_DISCOUNT_THRESHOLD:
-        return DISCOUNTED_INTERNATIONAL_DELIVERY_COST
-    return INTERNATIONAL_DELIVERY_COST
+    discounted_cost, standard_cost = DELIVERY_RATES.get(region, DEFAULT_DELIVERY_RATES)
+    return discounted_cost if total > DELIVERY_DISCOUNT_THRESHOLD else standard_cost
