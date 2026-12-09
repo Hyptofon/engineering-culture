@@ -9,7 +9,9 @@ CUSTOMER_DISCOUNT_RATES = {
     "vip": (0.15, 0.10),
     "staff": (0.20, 0.15),
 }
+WELCOME_PROMO_CODE = "WELCOME"
 WELCOME_DISCOUNT_RATE = 0.05
+SPRING_PROMO_CODE = "SPRING"
 SPRING_DISCOUNT_THRESHOLD = 300
 SPRING_DISCOUNT_AMOUNT = 50
 DELIVERY_DISCOUNT_THRESHOLD = 800
@@ -59,10 +61,10 @@ def _apply_customer_discount(total, customer_type):
 
 
 def _apply_promo_code(total, promo_code):
-    if promo_code == "WELCOME":
-        total = total - total * WELCOME_DISCOUNT_RATE
-    if promo_code == "SPRING" and total > SPRING_DISCOUNT_THRESHOLD:
-        total = total - SPRING_DISCOUNT_AMOUNT
+    if promo_code == WELCOME_PROMO_CODE:
+        return total - total * WELCOME_DISCOUNT_RATE
+    if promo_code == SPRING_PROMO_CODE and total > SPRING_DISCOUNT_THRESHOLD:
+        return total - SPRING_DISCOUNT_AMOUNT
     return total
 
 
