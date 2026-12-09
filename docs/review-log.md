@@ -2,7 +2,7 @@
 
 ## ЛР3
 
-Таблиця ротації рев'ю відсутня, тому для перевірки взято обидва запасні pull request курсу, а також додатково прорев'ювано відкритий PR одногрупниці. У кожному PR залишено inline-коментарі до конкретних рядків дифу з позначками `blocker:`, `suggestion:` та `nit:`.
+Таблиця ротації рев'ю відсутня, тому для перевірки взято обидва запасні pull request курсу, а також додатково прорев'ювано відкриті PR одногрупників. У кожному PR залишено inline-коментарі до конкретних рядків дифу з позначками `blocker:`, `suggestion:` та `nit:`.
 
 - https://github.com/LyahovchukSergiy/engineering-culture-2026-template/pull/3 ([рев'ю](https://github.com/LyahovchukSergiy/engineering-culture-2026-template/pull/3#pullrequestreview-6243538005))  
   Запасний PR курсу; ключові зауваження стосуються ламаючої зміни контракту API та тестів, які пропускають дефекти.
@@ -25,3 +25,10 @@
   - `suggestion` (`legacy/pricing.py:45`): за відсутності `customer_type` у `CUSTOMER_DISCOUNTS` функція все одно розпаковує `(0.0, 0.0)`, перевіряє пороги й виконує `total - total * 0.0`; запропоновано явний early return, якщо ключ не знайдено.
   - `nit` (`docs/adr/0002-pricing-refactoring.md:5`): статус ADR залишився `Запропоновано` на відміну від `Прийнято` у `0001`; запропоновано оновити його перед злиттям у `main`.
   - `nit` (`legacy/pricing.py:35`): `item["quantity"]` читається тричі, а `<= 0` змінює поведінку на `NaN`; запропоновано локальні змінні `quantity`, `price` й умову `not (quantity > 0 and price > 0)`.
+
+- https://github.com/kostiantyn-oa/engineering-culture-2026-kn42-pineapple/pull/19 ([рев'ю](https://github.com/kostiantyn-oa/engineering-culture-2026-kn42-pineapple/pull/19#pullrequestreview-6265616773))  
+  Додаткове рев'ю PR рефакторингу та ADR одногрупника (4 inline-коментарі); поведінка розрахунку й циклічне додавання флоатів збережені коректно, ключові зауваження стосуються доменного моделювання, точності для `NaN` та припущення в ADR про ЛР4.
+  - `suggestion` (`legacy/pricing.py:15`): у коментарі над `CUSTOMER_DISCOUNTS` зашито пороги `500` і `1000`, а позиційні кортежі `(medium, large)` мають зворотний порядок до умов перевірки; запропоновано замінити кортежі на `NamedTuple`.
+  - `nit` (`legacy/pricing.py:39`): docstring у рядку 38 не згадує від'ємні значення, `item["quantity"]` читається тричі, а `<= 0` змінює поведінку для `NaN`; запропоновано локальні змінні `quantity`, `price`, умову `not (quantity > 0 and price > 0)` та уточнений docstring.
+  - `suggestion` (`legacy/pricing.py:73`): відомий із тестів регіон `"international"` не названий у коді й злитий із довільним невідомим регіоном; запропоновано звести доставку в таблицю `DELIVERY_RATES` із явним ключем `"international"` (зі збереженням fallback).
+  - `suggestion` (`docs/adr/0002-pricing-refactoring.md:49`): формулювання про тестування окремих внутрішніх функцій на ЛР4 створить `ImportError` під час мутаційного тестування, де підміняється весь модуль і лишається лише `calculate_order_total`; запропоновано уточнити, що граничні тести мають іти через публічну функцію, а в рядку 39 згадати поріг кількості `10` та `0`.
