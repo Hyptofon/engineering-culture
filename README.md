@@ -1,3 +1,5 @@
+[![CI](https://github.com/Hyptofon/engineering-culture/actions/workflows/ci.yml/badge.svg)](https://github.com/Hyptofon/engineering-culture/actions/workflows/ci.yml)
+
 # Helpdesk кафедри
 
 Helpdesk кафедри — сервіс для реєстрації звернень про технічні проблеми. Студент може створити заявку, наприклад «Проєктор не показує зображення», і переглянути її за номером. Працівник кафедри може переглянути список заявок, їхні описи та поточні статуси. Сервіс зберігає записи в памʼяті до перезапуску.
