@@ -4,11 +4,11 @@ BULK_MIN_QUANTITY = 10
 BULK_DISCOUNT_RATE = 0.05
 CUSTOMER_DISCOUNT_THRESHOLD = 500
 HIGH_CUSTOMER_DISCOUNT_THRESHOLD = 1000
-CUSTOMER_DISCOUNT_RATES = (
-    ("regular", 0.10, 0.05),
-    ("vip", 0.15, 0.10),
-    ("staff", 0.20, 0.15),
-)
+CUSTOMER_DISCOUNT_RATES = {
+    "regular": (0.10, 0.05),
+    "vip": (0.15, 0.10),
+    "staff": (0.20, 0.15),
+}
 WELCOME_DISCOUNT_RATE = 0.05
 SPRING_DISCOUNT_THRESHOLD = 300
 SPRING_DISCOUNT_AMOUNT = 50
@@ -46,13 +46,15 @@ def _items_subtotal(items):
 
 
 def _apply_customer_discount(total, customer_type):
-    for kind, high_rate, standard_rate in CUSTOMER_DISCOUNT_RATES:
-        if customer_type == kind:
-            if total > HIGH_CUSTOMER_DISCOUNT_THRESHOLD:
-                return total - total * high_rate
-            if total > CUSTOMER_DISCOUNT_THRESHOLD:
-                return total - total * standard_rate
-            break
+    rates = CUSTOMER_DISCOUNT_RATES.get(customer_type)
+    if rates is None:
+        return total
+
+    high_rate, standard_rate = rates
+    if total > HIGH_CUSTOMER_DISCOUNT_THRESHOLD:
+        return total - total * high_rate
+    if total > CUSTOMER_DISCOUNT_THRESHOLD:
+        return total - total * standard_rate
     return total
 
 
