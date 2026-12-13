@@ -75,3 +75,27 @@ docker rm -f helpdesk
 docker run -d --name helpdesk -p 8000:8000 ghcr.io/hyptofon/engineering-culture:v0.1.0
 curl -fsS http://127.0.0.1:8000/health
 ```
+
+## Інцидент: сервіс віддає 500
+
+Як переконатися, що почалися серверні помилки, і знайти точний час початку та виняток у JSON-логах:
+
+```bash
+curl -fsS http://127.0.0.1:8000/metrics
+grep -c '"status": 500' incident.log
+grep '"status": 500' incident.log | head -1
+```
+
+Що зробити першим для локалізації причини (витяг контексту навколо `request_id` / стектрейса) та зупинки впливу через аварійний PR або відкат контейнера:
+
+```bash
+grep -A 35 '"status": 500' incident.log | head -40
+git log --oneline -5 main
+python tools/healthcheck.py http://127.0.0.1:8000
+```
+
+Після злиття `fix:`-PR (або тимчасового переходу на попередній реліз за [docs/rollback.md](rollback.md)) перезапустіть сервіс без перезапису журналу інциденту та підтвердьте відсутність `500` на тривалості понад 90 секунд:
+
+```bash
+python tools/load.py --seconds 120
+```
