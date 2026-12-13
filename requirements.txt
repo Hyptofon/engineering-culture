@@ -1,4 +1,5 @@
 fastapi==0.165.1
+jinja2==3.1.5
 uvicorn[standard]==0.55.0
 python-dotenv==1.2.4
 
