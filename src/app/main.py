@@ -1,23 +1,94 @@
 """HTTP-шар сервісу для заявок і перевірки живості."""
 
-from fastapi import FastAPI, HTTPException
+import time
+import uuid
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request
 
 from app import __version__, models
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus
+from app.observability import (
+    REQUEST_ID_VAR,
+    configure_logging,
+    current_request_id,
+    log_level_for_status,
+    metrics,
+)
 from app.storage import StorageFullError, storage
 from app.summary import router as summary_router
 
+logger = configure_logging()
+
 app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+logger.info(
+    "service.start",
+    extra={
+        "event": "service.start",
+        "app_name": settings.app_name,
+        "app_env": settings.app_env,
+    },
+)
 app.include_router(summary_router)
+
+
+@app.middleware("http")
+async def observe_requests(request: Request, call_next):
+    """Логує кожен HTTP-запит у JSON, рахує метрики та додає X-Request-ID."""
+    request_id = uuid.uuid4().hex[:8]
+    token = REQUEST_ID_VAR.set(request_id)
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception as error:
+        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        metrics.record(500, duration_ms)
+        logger.error(
+            "request",
+            extra={
+                "event": "request",
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": 500,
+                "duration_ms": duration_ms,
+                "error": type(error).__name__,
+            },
+        )
+        raise
+    else:
+        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        metrics.record(response.status_code, duration_ms)
+        logger.log(
+            log_level_for_status(response.status_code),
+            "request",
+            extra={
+                "event": "request",
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "duration_ms": duration_ms,
+            },
+        )
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        REQUEST_ID_VAR.reset(token)
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     """Проста перевірка живості. Потрібна пайплайну і моніторингу."""
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/metrics")
+def get_metrics() -> dict[str, Any]:
+    """Поточні лічильники запитів, помилок 5xx і p95 тривалості в памʼяті."""
+    return metrics.snapshot()
 
 
 @app.get("/items", response_model=list[Item])
@@ -37,7 +108,14 @@ def create_item(payload: ItemCreate) -> Item:
         item = storage.add(payload)
     except StorageFullError as error:
         raise HTTPException(status_code=507, detail=str(error)) from error
-    print(f"Створено запис {item.id}")
+    logger.info(
+        "item.created",
+        extra={
+            "event": "item.created",
+            "item_id": item.id,
+            "request_id": current_request_id(),
+        },
+    )
     return item
 
 
