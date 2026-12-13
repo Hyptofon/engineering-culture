@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException
 from app import __version__, models
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus
-from app.storage import storage
+from app.storage import StorageFullError, storage
 from app.summary import router as summary_router
 
 app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
@@ -33,7 +33,10 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
 
 @app.post("/items", response_model=Item, status_code=201)
 def create_item(payload: ItemCreate) -> Item:
-    item = storage.add(payload)
+    try:
+        item = storage.add(payload)
+    except StorageFullError as error:
+        raise HTTPException(status_code=507, detail=str(error)) from error
     print(f"Створено запис {item.id}")
     return item
 

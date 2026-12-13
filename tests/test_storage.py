@@ -1,7 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
 
+import pytest
+
 from app.models import ItemCreate
-from app.storage import ItemStorage
+from app.storage import ItemStorage, StorageFullError
 
 
 def test_concurrent_add_assigns_unique_ids_without_dropping_items():
@@ -29,3 +31,16 @@ def test_clear_resets_items_and_next_id():
 
     assert local_storage.list_all() == []
     assert local_storage.add(ItemCreate(title="Після очищення")).id == 1
+
+
+def test_storage_enforces_capacity_without_leaking_ids():
+    local_storage = ItemStorage(max_items=2)
+    first = local_storage.add(ItemCreate(title="Перша"))
+    local_storage.add(ItemCreate(title="Друга"))
+
+    with pytest.raises(StorageFullError):
+        local_storage.add(ItemCreate(title="Третя"))
+
+    assert local_storage.delete(first.id) is True
+    third = local_storage.add(ItemCreate(title="Після видалення"))
+    assert third.id == 3
