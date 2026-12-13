@@ -11,15 +11,26 @@ from threading import Lock
 
 from app.models import Item, ItemCreate, ItemUpdate
 
+DEFAULT_MAX_ITEMS = 10_000
+
+
+class StorageFullError(Exception):
+    """Підіймається при досягненні ліміту записів у памʼяті."""
+
 
 class ItemStorage:
-    def __init__(self) -> None:
+    def __init__(self, max_items: int = DEFAULT_MAX_ITEMS) -> None:
+        if max_items < 1:
+            raise ValueError("max_items має бути не менше 1")
         self._items: dict[int, Item] = {}
         self._next_id = 1
+        self._max_items = max_items
         self._mutation_lock = Lock()
 
     def add(self, payload: ItemCreate) -> Item:
         with self._mutation_lock:
+            if len(self._items) >= self._max_items:
+                raise StorageFullError(f"Досягнуто ліміт записів у сховищі ({self._max_items})")
             item = Item(
                 id=self._next_id,
                 created_at=datetime.now(UTC),
