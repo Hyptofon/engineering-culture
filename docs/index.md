@@ -15,6 +15,7 @@
 - [ADR 0002. Декомпозиція розрахунку вартості та винесення констант](adr/0002-pricing-refactoring.md) — структура рефакторингу `legacy/pricing.py`.
 - [ADR 0003. Межі довжини полів та обмеження ємності сховища з відмовою 507](adr/0003-bounded-items-and-storage-cap.md) — ліміти `MAX_DESCRIPTION_LENGTH` і `DEFAULT_MAX_ITEMS`.
 
-## Журнал ревʼю
+## Журнал ревʼю та onboarding
 
 - [Журнал ревʼю](review-log.md) — нотатки й посилання на перевірені pull request курсу та одногрупників.
+- [Журнал onboarding](onboarding.md) — результати перевірки README стороннього проєкту та закриті зауваження щодо нашого README.
