@@ -27,10 +27,10 @@ make run
 Щоб підняти сервіс без клонування репозиторію та налаштування Python:
 
 ```bash
-docker run --rm -p 8000:8000 ghcr.io/hyptofon/engineering-culture:v0.1.0
+docker run --rm -p 8000:8000 -e APP_ENV=local ghcr.io/hyptofon/engineering-culture:v0.1.1
 ```
 
-Після старту перевірте [стан сервісу](http://127.0.0.1:8000/health) — очікується `{"status":"ok","version":"0.1.0"}`.
+Після старту перевірте [стан сервісу](http://127.0.0.1:8000/health) — очікується `{"status":"ok","version":"0.1.1"}`. Для іншого середовища змініть значення `APP_ENV` (наприклад, `-e APP_ENV=production`).
 
 ## Тести
 
