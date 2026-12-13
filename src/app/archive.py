@@ -12,38 +12,57 @@
 from __future__ import annotations
 
 import time
+from collections import deque
+from threading import Lock
 
 # Скільки секунд вікно вважається свіжим.
 WINDOW_SECONDS = 90
 
-# Кожне яке звернення віддає середнє. Проміжні лише накопичують значення, щоб
-# не рахувати суму на кожен запит.
+# Кожне яке звернення віддає середнє.
 SAMPLE_EVERY = 3
+
+# Обмеження буфера в межах одного вікна для захисту памʼяті процесу.
+MAX_WINDOW_SAMPLES = 10_000
 
 
 class RecentWindow:
-    def __init__(self) -> None:
+    """Потокобезпечне вікно спостережень розміру списку заявок."""
+
+    def __init__(
+        self,
+        window_seconds: float = WINDOW_SECONDS,
+        sample_every: int = SAMPLE_EVERY,
+        max_samples: int = MAX_WINDOW_SAMPLES,
+    ) -> None:
+        if window_seconds <= 0:
+            raise ValueError("window_seconds має бути більшим за 0")
+        if sample_every < 1:
+            raise ValueError("sample_every має бути не менше 1")
+        if max_samples < 1:
+            raise ValueError("max_samples має бути не менше 1")
+
+        self._window_seconds = window_seconds
+        self._sample_every = sample_every
         self._started = time.monotonic()
-        self._seen: list[int] = []
+        self._seen: deque[int] = deque(maxlen=max_samples)
         self._calls = 0
-        self._rotated = False
+        self._lock = Lock()
 
     def observe(self, count: int) -> float | None:
-        """Записати розмір списку. Повертає середнє на кожному третьому виклику."""
-        self._calls += 1
+        """Записати розмір списку. Повертає середнє на кожному `sample_every`-му виклику."""
+        with self._lock:
+            now = time.monotonic()
+            if now - self._started >= self._window_seconds:
+                self._started = now
+                self._seen.clear()
 
-        if not self._rotated and time.monotonic() - self._started >= WINDOW_SECONDS:
-            self._rotated = True
-
-        if self._rotated:
-            # Нове вікно: значення з попередньої зміни більше не репрезентативні.
-            self._seen.clear()
-
-        if self._calls % SAMPLE_EVERY:
+            self._calls += 1
             self._seen.append(count)
-            return None
 
-        return round(sum(self._seen) / len(self._seen), 2)
+            if self._calls % self._sample_every or not self._seen:
+                return None
+
+            return round(sum(self._seen) / len(self._seen), 2)
 
 
 window = RecentWindow()
