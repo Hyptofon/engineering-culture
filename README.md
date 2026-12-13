@@ -52,13 +52,16 @@ Helpdesk кафедри — HTTP-сервіс на FastAPI для реєстра
 
    | Метод і шлях | Що робить | Примітки |
    | --- | --- | --- |
-   | `GET /health` | Перевірка стану та версії | Повертає `200` |
+   | `GET /health` | Перевірка стану та версії | Повертає `200` (скрипт: `python tools/healthcheck.py http://127.0.0.1:8000`) |
+   | `GET /metrics` | Поточні лічильники в памʼяті | Повертає `requests_total`, `errors_total` (`5xx`), `status_codes`, `duration_ms_p95` |
    | `POST /items` | Створити заявку | Поле `title` (`1..200`), `description` (`<= 2000`), `status` (`new`); повертає `201` або `507` при досягненні ліміту `10_000` |
    | `GET /items` | Отримати список заявок | Параметри `status` (`new`, `in_progress`, `done`) та `sort` (`created_at`, `-created_at`) |
    | `GET /items/{item_id}` | Переглянути одну заявку | Повертає `200` або `404` |
    | `PATCH /items/{item_id}` | Частково оновити заявку | Приймає `title`, `description`, `status`; повертає `200`, `404` або `422` |
    | `DELETE /items/{item_id}` | Видалити заявку | Повертає `204` або `404` |
    | `GET /summary` | Текстове зведення заявок | Потребує заголовок `X-Internal-Key: <INTERNAL_API_KEY>` (`503`, якщо ключ не заданий; `401`, якщо ключ не збігається) |
+
+   Кожна відповідь містить заголовок `X-Request-ID`, а події пишуться в `stdout` по одному рядку JSON (`ts`, `level`, `event`, `request_id`, `status`, `duration_ms`).
 
 ### Запуск із релізу
 
@@ -95,13 +98,14 @@ make test
 make lint
 ```
 
-Очікуваний результат: `make test` запускає 70 тестів (`70 passed` — інтеграційні тести API, сховища, `/summary` і модуля `legacy/pricing.py`), а `make lint` перевіряє форматування та правила Ruff і завершується з `All checks passed!`.
+Очікуваний результат: `make test` запускає 81 тест (`81 passed` — тести API, спостережуваності та `/metrics`, `tools/healthcheck.py`, сховища, `/summary` і модуля `legacy/pricing.py`), а `make lint` перевіряє форматування та правила Ruff і завершується з `All checks passed!`.
 
 ## Документація
 
 Інженерна документація зберігається в каталозі [docs/](docs/) ([docs/index.md](docs/index.md)) і публікується на сайті GitHub Pages: **https://hyptofon.github.io/engineering-culture/**.
 
 - [Runbook](docs/runbook.md) — команди запуску, перевірки стану, перегляду логів і відкату.
+- [Цілі надійності (SLO)](docs/slo.md) — вимірювані SLI, цілі, error budget та результати навантаження.
 - [Порядок і репетиція відкату](docs/rollback.md) — розбір падіння `v0.1.1` без `APP_ENV` та відновлення `v0.1.0`.
 - [Безпека сервісу](docs/security.md) — модель загроз, інцидент із ключем, оновлення залежностей та OWASP `A06:2025`.
 - [Розбір пайплайна CI](docs/ci.md) — три зафіксовані дефекти workflow та їх усунення.
