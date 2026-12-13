@@ -1,0 +1,11 @@
+# Щотижнева перевірка оновлень Python-залежностей (pyproject.toml і requirements.txt).
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build"
+      include: "scope"
+
