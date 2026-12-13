@@ -9,6 +9,7 @@
 from datetime import UTC, datetime
 from threading import Lock
 
+from app.archive import window
 from app.models import Item, ItemCreate, ItemUpdate
 
 DEFAULT_MAX_ITEMS = 10_000
@@ -42,7 +43,9 @@ class ItemStorage:
 
     def list_all(self) -> list[Item]:
         with self._mutation_lock:
-            return list(self._items.values())
+            items = list(self._items.values())
+        window.observe(len(items))
+        return items
 
     def delete(self, item_id: int) -> bool:
         with self._mutation_lock:
