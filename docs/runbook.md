@@ -16,13 +16,20 @@ make run
 
 ## Як перевірити, що сервіс живий
 
-Перевірка HTTP-ендпойнта здоровʼя:
+Швидка перевірка доступності (код виходу `0` на HTTP `200`, `1` при відмові або таймауті):
+
+```bash
+python tools/healthcheck.py http://127.0.0.1:8000
+```
+
+Перевірка HTTP-ендпойнта здоровʼя та поточних лічильників:
 
 ```bash
 curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/metrics
 ```
 
-Очікувана відповідь:
+Очікувана відповідь `/health`:
 
 ```json
 {"status":"ok","version":"0.1.1"}
@@ -36,12 +43,20 @@ curl -fsS -X POST http://127.0.0.1:8000/items -H "Content-Type: application/json
 
 ## Де логи
 
-Сервіс не пише файли на диск і надсилає всі події старту (`APP_ENV`), запитів та помилок Uvicorn у `stdout`/`stderr`.
+Сервіс не пише файли на диск і надсилає події в `stdout` по одному рядку JSON на подію (власний access-лог Uvicorn вимкнено). Ключові поля: `ts` (UTC), `level` (`info`/`warning`/`error`), `event` (`service.start`, `request`, `item.created`), `request_id`, `method`, `path`, `status`, `duration_ms` (і `error` при 500).
 
-Перегляд останніх і поточних логів контейнера:
+Перегляд останніх і поточних логів контейнера та фільтрація помилок `500`:
 
 ```bash
 docker logs -n 100 -f helpdesk
+docker logs helpdesk 2>&1 | grep '"status": 500'
+```
+
+При локальному запуску із перенаправленням у файл (`make run > service.log 2>&1`) пошук помилок і конкретного `request_id`:
+
+```bash
+grep '"status": 500' service.log
+grep '"request_id": "abcd1234"' service.log
 ```
 
 При локальному запуску через `make run` логи виводяться безпосередньо у консоль термінала. Якщо контейнер завершився одразу після старту з кодом `3`, перевірте наявність `APP_ENV`:
