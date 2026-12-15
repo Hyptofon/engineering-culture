@@ -79,8 +79,8 @@ def test_export_csv_rejects_path_traversal(
     unsafe_name: str,
 ) -> None:
     monkeypatch.chdir(tmp_path)
+    # Очищаємо сховище без записів, щоб перевірити саме обхід шляху до циклу build_csv.
     storage.clear()
-    client.post("/items", json={"title": "Безпека шляху"})
 
     response = client.get("/reports/export.csv", params={"filename": unsafe_name})
     assert response.status_code == 422
