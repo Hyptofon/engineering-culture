@@ -16,6 +16,7 @@ from app.observability import (
     log_level_for_status,
     metrics,
 )
+from app.reports import router as reports_router
 from app.storage import StorageFullError, storage
 from app.summary import router as summary_router
 
@@ -32,6 +33,7 @@ logger.info(
     },
 )
 app.include_router(summary_router)
+app.include_router(reports_router)
 
 
 @app.middleware("http")
